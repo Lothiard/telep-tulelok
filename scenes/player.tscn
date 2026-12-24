@@ -2,6 +2,8 @@
 
 [ext_resource type="Texture2D" uid="uid://e3ldphkfk217" path="res://assets/sprites/Zsolti-walking-Sheet.png" id="1_3vyb7"]
 [ext_resource type="Script" uid="uid://6mces674nobm" path="res://scripts/player.gd" id="1_g2els"]
+[ext_resource type="PackedScene" path="res://scenes/knife.tscn" id="2_knife"]
+[ext_resource type="Script" path="res://scripts/pocket_knife_visual.gd" id="3_knife_visual"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_g2els"]
 atlas = ExtResource("1_3vyb7")
@@ -53,6 +55,7 @@ height = 48.0
 [node name="Player" type="Area2D" unique_id=434082703]
 position = Vector2(990, 489)
 script = ExtResource("1_g2els")
+knife_scene = ExtResource("2_knife")
 metadata/_edit_group_ = true
 
 [node name="walk_animation" type="AnimatedSprite2D" parent="." unique_id=95509098]
@@ -60,6 +63,11 @@ sprite_frames = SubResource("SpriteFrames_fjrip")
 animation = &"walk"
 autoplay = "walk"
 frame_progress = 0.385464
+
+[node name="KnifeHeld" type="Node2D" parent="."]
+position = Vector2(26, -14)
+scale = Vector2(2.5, 2.5)
+script = ExtResource("3_knife_visual")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=749150253]
 position = Vector2(2, 16)
