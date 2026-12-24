@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://c52limd7qdh7t"]
+[gd_scene format=3 uid="uid://c52limd7qdh7t"]
 
 [ext_resource type="Script" uid="uid://db3xw3whpyesa" path="res://scripts/mob.gd" id="1_bsing"]
 [ext_resource type="Texture2D" uid="uid://ccny14tke0k7" path="res://assets/sprites/gyspy-enemy-1-sheet.png" id="2_d4cuo"]
@@ -41,7 +41,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_wpivu")
 }],
-"loop": true,
+"loop": 1,
 "name": &"1",
 "speed": 5.0
 }]
@@ -50,19 +50,19 @@ animations = [{
 radius = 15.0
 height = 48.0
 
-[node name="Mob" type="RigidBody2D"]
+[node name="Mob" type="RigidBody2D" unique_id=306485682]
 position = Vector2(285, 486)
 collision_mask = 0
 gravity_scale = 0.0
 script = ExtResource("1_bsing")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=712146082]
 sprite_frames = SubResource("SpriteFrames_nao87")
 animation = &"1"
 frame_progress = 0.810122
 
-[node name="VisibleOnScreenNotifier2D" type="VisibleOnScreenNotifier2D" parent="." groups=["mobs"]]
+[node name="VisibleOnScreenNotifier2D" type="VisibleOnScreenNotifier2D" parent="." unique_id=1826423637 groups=["mobs"]]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=111549429]
 position = Vector2(2, 16)
 shape = SubResource("CapsuleShape2D_i71wu")

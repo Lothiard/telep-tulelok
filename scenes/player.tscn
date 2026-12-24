@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://b3km7jh5dwquw"]
+[gd_scene format=3 uid="uid://b3km7jh5dwquw"]
 
 [ext_resource type="Texture2D" uid="uid://e3ldphkfk217" path="res://assets/sprites/Zsolti-walking-Sheet.png" id="1_3vyb7"]
 [ext_resource type="Script" uid="uid://6mces674nobm" path="res://scripts/player.gd" id="1_g2els"]
@@ -41,7 +41,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_tuyoq")
 }],
-"loop": true,
+"loop": 1,
 "name": &"walk",
 "speed": 12.0
 }]
@@ -50,18 +50,18 @@ animations = [{
 radius = 15.0
 height = 48.0
 
-[node name="Player" type="Area2D"]
+[node name="Player" type="Area2D" unique_id=434082703]
 position = Vector2(990, 489)
 script = ExtResource("1_g2els")
 metadata/_edit_group_ = true
 
-[node name="walk_animation" type="AnimatedSprite2D" parent="."]
+[node name="walk_animation" type="AnimatedSprite2D" parent="." unique_id=95509098]
 sprite_frames = SubResource("SpriteFrames_fjrip")
 animation = &"walk"
 autoplay = "walk"
 frame_progress = 0.385464
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=749150253]
 position = Vector2(2, 16)
 shape = SubResource("CapsuleShape2D_smehm")
 

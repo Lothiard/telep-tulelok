@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://cjbn0hremvo0m"]
+[gd_scene format=3 uid="uid://cjbn0hremvo0m"]
 
 [ext_resource type="Script" uid="uid://cgvvgjb6fqjnh" path="res://scripts/hud.gd" id="1_oo0fn"]
 [ext_resource type="FontFile" uid="uid://bqx5rrj0pxghd" path="res://assets/fonts/Xolonium-Regular.ttf" id="2_5ysmq"]
@@ -9,10 +9,10 @@ action = &"start_game"
 [sub_resource type="Shortcut" id="Shortcut_5ysmq"]
 events = [SubResource("InputEventAction_oo0fn")]
 
-[node name="HUD" type="CanvasLayer"]
+[node name="HUD" type="CanvasLayer" unique_id=1958521885]
 script = ExtResource("1_oo0fn")
 
-[node name="ScoreLabel" type="Label" parent="."]
+[node name="ScoreLabel" type="Label" parent="." unique_id=301372983]
 anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 78.0
@@ -23,7 +23,7 @@ text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Message" type="Label" parent="."]
+[node name="Message" type="Label" parent="." unique_id=109406782]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -41,7 +41,7 @@ text = "Telep Túlélők"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StartButton" type="Button" parent="."]
+[node name="StartButton" type="Button" parent="." unique_id=606130397]
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
@@ -58,7 +58,7 @@ theme_override_font_sizes/font_size = 64
 shortcut = SubResource("Shortcut_5ysmq")
 text = "Kezdés"
 
-[node name="MessageTimer" type="Timer" parent="."]
+[node name="MessageTimer" type="Timer" parent="." unique_id=997605764]
 wait_time = 2.0
 one_shot = true
 
