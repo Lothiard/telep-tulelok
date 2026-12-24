@@ -7,14 +7,12 @@ signal health_changed(current_health: int, maximum_health: int)
 @export var knife_radius := 520.0
 @export var knife_cooldown := 0.75
 @export var max_health := 5
-var screen_size
 var health := 5
 var is_alive := false
 var _attack_cooldown := 0.0
 var _invulnerability_time := 0.0
 
 func _ready():
-	screen_size = get_viewport_rect().size
 	health = max_health
 	add_to_group("player")
 	hide()
@@ -50,7 +48,6 @@ func _process(delta):
 		$walk_animation.stop()
 		
 	position += velocity * delta
-	position = position.clamp(Vector2.ZERO, screen_size)
 
 	_attack_cooldown -= delta
 	if _attack_cooldown <= 0.0:

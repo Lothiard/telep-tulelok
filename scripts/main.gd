@@ -2,6 +2,9 @@ extends Node
 
 const PIXEL_BURST = preload("res://scripts/pixel_burst.gd")
 const MUSIC_BUS_NAME = "TelepMusic"
+const MUSIC_CLEAR_CUTOFF := 20500.0
+const MUSIC_MUFFLED_CUTOFF := 3200.0
+const MUSIC_TRANSITION_DURATION := 0.8
 
 @export var mob_scene: PackedScene
 @export var xp_pickup_scene: PackedScene
@@ -11,8 +14,9 @@ var xp_to_level := 100
 var level := 1
 var level_up_pending := false
 var _music_bus_index := -1
-var _music_filter_index := -1
+var _music_low_pass: AudioEffectLowPassFilter
 var _music_base_volume := 0.0
+var _music_transition: Tween
 
 func _ready() -> void:
 	_music_bus_index = AudioServer.get_bus_index(MUSIC_BUS_NAME)
@@ -23,10 +27,11 @@ func _ready() -> void:
 		AudioServer.set_bus_send(_music_bus_index, "Master")
 
 	var low_pass := AudioEffectLowPassFilter.new()
-	low_pass.cutoff_hz = 3200.0
-	_music_filter_index = AudioServer.get_bus_effect_count(_music_bus_index)
+	low_pass.cutoff_hz = MUSIC_CLEAR_CUTOFF
+	_music_low_pass = low_pass
+	var effect_index := AudioServer.get_bus_effect_count(_music_bus_index)
 	AudioServer.add_bus_effect(_music_bus_index, low_pass)
-	AudioServer.set_bus_effect_enabled(_music_bus_index, _music_filter_index, false)
+	AudioServer.set_bus_effect_enabled(_music_bus_index, effect_index, true)
 	$Music.bus = MUSIC_BUS_NAME
 	$Music.process_mode = Node.PROCESS_MODE_ALWAYS
 	_music_base_volume = $Music.volume_db
@@ -55,14 +60,23 @@ func new_game() -> void:
 	$HUD.show_message("Jönnek a termelők!")
 	get_tree().call_group("mobs", "queue_free")
 	get_tree().call_group("xp_pickups", "queue_free")
-	$Music.play()
+	$Music.play(2.0)
 
 func _on_mob_timer_timeout() -> void:
 	var mob = mob_scene.instantiate()
-	var mob_spawn_location = $MobPath/MobSpawnLocation
-	mob_spawn_location.progress_ratio = randf()
-	mob.position = mob_spawn_location.position
 	add_child(mob)
+	var half_view_size := get_viewport().get_visible_rect().size * 0.5
+	var spawn_offset: Vector2
+	match randi_range(0, 3):
+		0:
+			spawn_offset = Vector2(randf_range(-half_view_size.x, half_view_size.x), -half_view_size.y - 80.0)
+		1:
+			spawn_offset = Vector2(half_view_size.x + 80.0, randf_range(-half_view_size.y, half_view_size.y))
+		2:
+			spawn_offset = Vector2(randf_range(-half_view_size.x, half_view_size.x), half_view_size.y + 80.0)
+		_:
+			spawn_offset = Vector2(-half_view_size.x - 80.0, randf_range(-half_view_size.y, half_view_size.y))
+	mob.global_position = $Player.global_position + spawn_offset
 
 func _on_score_timer_timeout() -> void:
 	score += 1
@@ -106,8 +120,16 @@ func _on_level_up_closed() -> void:
 		$HUD.update_xp(xp, xp_to_level, level)
 
 func _set_music_muffled(muffled: bool) -> void:
-	AudioServer.set_bus_effect_enabled(_music_bus_index, _music_filter_index, muffled)
-	$Music.volume_db = _music_base_volume - 4.0 if muffled else _music_base_volume
+	if _music_transition and _music_transition.is_running():
+		_music_transition.kill()
+
+	var target_cutoff := MUSIC_MUFFLED_CUTOFF if muffled else MUSIC_CLEAR_CUTOFF
+	var target_volume := _music_base_volume - 4.0 if muffled else _music_base_volume
+	_music_transition = create_tween()
+	_music_transition.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_music_transition.set_trans(Tween.TRANS_LINEAR)
+	_music_transition.tween_property(_music_low_pass, "cutoff_hz", target_cutoff, MUSIC_TRANSITION_DURATION)
+	_music_transition.parallel().tween_property($Music, "volume_db", target_volume, MUSIC_TRANSITION_DURATION)
 
 func spawn_burst(world_position: Vector2, color: Color, count: int, speed: float, parent: Node = null) -> void:
 	var burst = PIXEL_BURST.new()
