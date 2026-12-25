@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 signal start_game
-signal shop_offer_selected
+signal shop_offer_selected(weapon_type: String)
 signal shop_item_dropped(source_kind: String, source_index: int, target_kind: String, target_index: int, item_id: int)
 signal shop_closed
 
@@ -36,8 +36,8 @@ func update_xp(current_xp: int, xp_goal: int, current_level: int) -> void:
 func update_health(current_health: int, maximum_health: int) -> void:
 	$HealthHearts.set_health(current_health, maximum_health)
 
-func show_shop(level: int, inventory_items: Array[int], equipped_slots: Array[int], offer_available: bool) -> void:
-	$ShopUI.open_shop(level, inventory_items, equipped_slots, offer_available)
+func show_shop(level: int, inventory_items: Array[int], equipped_slots: Array[int], weapon_types_by_id: Dictionary, offer_available: bool) -> void:
+	$ShopUI.open_shop(level, inventory_items, equipped_slots, weapon_types_by_id, offer_available)
 
 func _on_start_button_pressed() -> void:
 	$StartButton.hide()
@@ -46,8 +46,8 @@ func _on_start_button_pressed() -> void:
 func _on_message_timer_timeout() -> void:
 	$Message.hide()
 
-func _on_shop_offer_selected() -> void:
-	shop_offer_selected.emit()
+func _on_shop_offer_selected(weapon_type: String) -> void:
+	shop_offer_selected.emit(weapon_type)
 
 func _on_shop_item_dropped(source_kind: String, source_index: int, target_kind: String, target_index: int, item_id: int) -> void:
 	shop_item_dropped.emit(source_kind, source_index, target_kind, target_index, item_id)

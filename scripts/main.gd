@@ -6,6 +6,8 @@ const MUSIC_CLEAR_CUTOFF := 20500.0
 const MUSIC_MUFFLED_CUTOFF := 3200.0
 const MUSIC_TRANSITION_DURATION := 0.8
 const BASE_XP_TO_LEVEL := 100
+const WEAPON_KNIFE := "knife"
+const WEAPON_CARDBOARD_SWORD := "cardboard_sword"
 const BANKNOTE_TEXTURES := [
 	preload("res://assets/sprites/forint_1k.png"),
 	preload("res://assets/sprites/forint_2k.png"),
@@ -25,6 +27,7 @@ var level := 1
 var level_up_pending := false
 var inventory_weapon_ids: Array[int] = []
 var equipped_weapon_ids: Array[int] = [-1, -1, -1, 0, -1, -1]
+var _weapon_types_by_id: Dictionary = {0: WEAPON_KNIFE}
 var _next_weapon_id := 1
 var _shop_offer_used := false
 var _music_bus_index := -1
@@ -69,9 +72,11 @@ func new_game() -> void:
 	level_up_pending = false
 	inventory_weapon_ids.clear()
 	equipped_weapon_ids.assign([-1, -1, -1, 0, -1, -1])
+	_weapon_types_by_id.clear()
+	_weapon_types_by_id[0] = WEAPON_KNIFE
 	_next_weapon_id = 1
 	_shop_offer_used = false
-	$Player.set_equipped_weapons(equipped_weapon_ids)
+	$Player.set_equipped_weapons(_weapon_types_for_slots(equipped_weapon_ids))
 	$Player.start($StartPosition.position)
 	$StartTimer.start()
 	$HUD.update_score(score)
@@ -153,15 +158,19 @@ func _begin_level_up_shop() -> void:
 	spawn_burst(Vector2(get_viewport().get_visible_rect().size.x * 0.5, 28.0), Color(0.55, 1.0, 0.35), 80, 360.0, $HUD)
 	_set_music_muffled(true)
 	get_tree().paused = true
-	$HUD.show_shop(level, inventory_weapon_ids, equipped_weapon_ids, true)
+	_show_shop(true)
 
-func _on_shop_offer_selected() -> void:
+func _on_shop_offer_selected(weapon_type: String) -> void:
 	if not level_up_pending or _shop_offer_used:
 		return
+	if weapon_type != WEAPON_KNIFE and weapon_type != WEAPON_CARDBOARD_SWORD:
+		push_error("The shop selected an unsupported weapon type: %s" % weapon_type)
+		return
+	_weapon_types_by_id[_next_weapon_id] = weapon_type
 	inventory_weapon_ids.append(_next_weapon_id)
 	_next_weapon_id += 1
 	_shop_offer_used = true
-	$HUD.show_shop(level, inventory_weapon_ids, equipped_weapon_ids, false)
+	_show_shop(false)
 
 func _on_shop_item_dropped(source_kind: String, source_index: int, target_kind: String, target_index: int, item_id: int) -> void:
 	var displaced_item := -1
@@ -193,8 +202,23 @@ func _on_shop_item_dropped(source_kind: String, source_index: int, target_kind: 
 	else:
 		return
 
-	$Player.set_equipped_weapons(equipped_weapon_ids)
-	$HUD.show_shop(level, inventory_weapon_ids, equipped_weapon_ids, not _shop_offer_used)
+	$Player.set_equipped_weapons(_weapon_types_for_slots(equipped_weapon_ids))
+	_show_shop(not _shop_offer_used)
+
+func _show_shop(offer_available: bool) -> void:
+	$HUD.show_shop(level, inventory_weapon_ids, equipped_weapon_ids, _weapon_types_by_id, offer_available)
+
+func _weapon_types_for_slots(item_ids: Array[int]) -> Array[String]:
+	var weapon_types: Array[String] = []
+	for item_id in item_ids:
+		if item_id < 0:
+			weapon_types.append("")
+			continue
+		if not _weapon_types_by_id.has(item_id):
+			push_error("No weapon type is registered for weapon ID %d." % item_id)
+			return []
+		weapon_types.append(str(_weapon_types_by_id[item_id]))
+	return weapon_types
 
 func _on_shop_closed() -> void:
 	_set_music_muffled(false)

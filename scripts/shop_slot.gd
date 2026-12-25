@@ -3,16 +3,19 @@ extends PanelContainer
 signal item_dropped(source_kind: String, source_index: int, target_kind: String, target_index: int, item_id: int)
 
 const KNIFE_ICON = preload("res://scripts/knife_icon.gd")
+const CARDBOARD_SWORD_ICON = preload("res://scripts/cardboard_sword_icon.gd")
 const SHOP_FONT = preload("res://assets/fonts/Xolonium-Regular.ttf")
 
 var slot_kind := ""
 var slot_index := -1
 var item_id := -1
+var weapon_type := ""
 
-func configure(kind: String, index: int, current_item_id: int) -> void:
+func configure(kind: String, index: int, current_item_id: int, current_weapon_type: String) -> void:
 	slot_kind = kind
 	slot_index = index
 	item_id = current_item_id
+	weapon_type = current_weapon_type
 	custom_minimum_size = Vector2(82.0, 62.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -38,15 +41,25 @@ func configure(kind: String, index: int, current_item_id: int) -> void:
 	add_child(contents)
 
 	var icon := Control.new()
-	icon.set_script(KNIFE_ICON)
 	icon.custom_minimum_size = Vector2(62.0, 34.0)
 	icon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.visible = item_id >= 0
+	if weapon_type == "knife":
+		icon.set_script(KNIFE_ICON)
+	elif weapon_type == "cardboard_sword":
+		icon.set_script(CARDBOARD_SWORD_ICON)
+	elif item_id >= 0:
+		push_error("A shop slot received an unsupported weapon type: %s" % weapon_type)
 	contents.add_child(icon)
 
 	var label := Label.new()
-	label.text = "Bicska" if item_id >= 0 else "Üres"
+	if weapon_type == "knife":
+		label.text = "Bicska"
+	elif weapon_type == "cardboard_sword":
+		label.text = "láb"
+	else:
+		label.text = "Üres" if item_id < 0 else ""
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_override("font", SHOP_FONT)
@@ -57,7 +70,7 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	if item_id < 0:
 		return null
 	var preview := Control.new()
-	preview.set_script(KNIFE_ICON)
+	preview.set_script(KNIFE_ICON if weapon_type == "knife" else CARDBOARD_SWORD_ICON)
 	preview.custom_minimum_size = custom_minimum_size
 	set_drag_preview(preview)
 	return {

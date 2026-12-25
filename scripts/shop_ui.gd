@@ -1,14 +1,16 @@
 extends Control
 
-signal offer_selected
+signal offer_selected(weapon_type: String)
 signal item_dropped(source_kind: String, source_index: int, target_kind: String, target_index: int, item_id: int)
 signal continue_pressed
 
 const SHOP_SLOT = preload("res://scripts/shop_slot.gd")
 const KNIFE_ICON = preload("res://scripts/knife_icon.gd")
+const CARDBOARD_SWORD_ICON = preload("res://scripts/cardboard_sword_icon.gd")
 const SILHOUETTE = preload("res://scripts/shop_silhouette.gd")
 const INVENTORY_GRID = preload("res://scripts/shop_inventory_grid.gd")
 const SHOP_FONT = preload("res://assets/fonts/Xolonium-Regular.ttf")
+const OFFER_WEAPON_TYPES := ["knife", "cardboard_sword", "knife"]
 
 var _level_label: Label
 var _offer_instruction: Label
@@ -20,6 +22,7 @@ var _continue_button: Button
 var _level := 1
 var _inventory_items: Array[int] = []
 var _equipped_slots: Array[int] = []
+var _weapon_types_by_id: Dictionary = {}
 var _offer_available := true
 
 func _ready() -> void:
@@ -28,10 +31,11 @@ func _ready() -> void:
 	resized.connect(_update_inventory_columns)
 	_update_inventory_columns()
 
-func open_shop(level: int, inventory_items: Array[int], equipped_slots: Array[int], offer_available: bool) -> void:
+func open_shop(level: int, inventory_items: Array[int], equipped_slots: Array[int], weapon_types_by_id: Dictionary, offer_available: bool) -> void:
 	_level = level
 	_inventory_items = inventory_items.duplicate()
 	_equipped_slots = equipped_slots.duplicate()
+	_weapon_types_by_id = weapon_types_by_id.duplicate()
 	_offer_available = offer_available
 	_refresh_shop()
 	show()
@@ -71,6 +75,7 @@ func _build_offers_panel() -> void:
 	contents.add_child(cards)
 
 	for index in range(3):
+		var weapon_type: String = OFFER_WEAPON_TYPES[index]
 		var card := _make_panel(true)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -81,12 +86,12 @@ func _build_offers_panel() -> void:
 		card_contents.add_theme_constant_override("separation", 12)
 		card.add_child(card_contents)
 
-		var weapon_name := _make_label("Bicska", 27)
+		var weapon_name := _make_label(_weapon_name(weapon_type), 27)
 		weapon_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card_contents.add_child(weapon_name)
 
 		var icon := Control.new()
-		icon.set_script(KNIFE_ICON)
+		icon.set_script(_weapon_icon_script(weapon_type))
 		icon.custom_minimum_size = Vector2(130.0, 170.0)
 		icon.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		icon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -100,7 +105,7 @@ func _build_offers_panel() -> void:
 		button.add_theme_font_override("font", SHOP_FONT)
 		button.add_theme_font_size_override("font_size", 21)
 		_style_button(button)
-		button.pressed.connect(_on_offer_pressed.bind(index))
+		button.pressed.connect(_on_offer_pressed.bind(weapon_type))
 		card_contents.add_child(button)
 		_offer_buttons.append(button)
 
@@ -235,8 +240,12 @@ func _refresh_inventory() -> void:
 		_inventory_row.add_child(empty_label)
 
 	for index in range(_inventory_items.size()):
+		var item_id: int = _inventory_items[index]
+		var weapon_type := _weapon_type_for_id(item_id)
+		if weapon_type.is_empty():
+			continue
 		var slot = SHOP_SLOT.new()
-		slot.configure("inventory", index, _inventory_items[index])
+		slot.configure("inventory", index, item_id, weapon_type)
 		slot.item_dropped.connect(_on_slot_item_dropped)
 		_inventory_row.add_child(slot)
 
@@ -246,22 +255,46 @@ func _refresh_equipment() -> void:
 	for slot_index in range(6):
 		var slot = SHOP_SLOT.new()
 		var item_id: int = _equipped_slots[slot_index] if slot_index < _equipped_slots.size() else -1
-		slot.configure("equipment", slot_index, item_id)
+		var weapon_type := "" if item_id < 0 else _weapon_type_for_id(item_id)
+		slot.configure("equipment", slot_index, item_id, weapon_type)
 		slot.item_dropped.connect(_on_slot_item_dropped)
 		if slot_index < 3:
 			_left_slots.add_child(slot)
 		else:
 			_right_slots.add_child(slot)
 
-func _on_offer_pressed(_index: int) -> void:
+func _on_offer_pressed(weapon_type: String) -> void:
 	if _offer_available:
-		offer_selected.emit()
+		offer_selected.emit(weapon_type)
 
 func _on_slot_item_dropped(source_kind: String, source_index: int, target_kind: String, target_index: int, item_id: int) -> void:
 	item_dropped.emit(source_kind, source_index, target_kind, target_index, item_id)
 
 func _on_continue_pressed() -> void:
 	continue_pressed.emit()
+
+func _weapon_type_for_id(item_id: int) -> String:
+	var weapon_type := str(_weapon_types_by_id.get(item_id, ""))
+	if weapon_type != "knife" and weapon_type != "cardboard_sword":
+		push_error("No supported weapon type is registered for weapon ID %d." % item_id)
+		return ""
+	return weapon_type
+
+func _weapon_name(weapon_type: String) -> String:
+	if weapon_type == "knife":
+		return "Bicska"
+	if weapon_type == "cardboard_sword":
+		return "láb"
+	push_error("The shop cannot display unsupported weapon type: %s" % weapon_type)
+	return ""
+
+func _weapon_icon_script(weapon_type: String) -> Script:
+	if weapon_type == "knife":
+		return KNIFE_ICON
+	if weapon_type == "cardboard_sword":
+		return CARDBOARD_SWORD_ICON
+	push_error("The shop has no icon for weapon type: %s" % weapon_type)
+	return null
 
 func _clear_children(parent: Node) -> void:
 	for child in parent.get_children():
