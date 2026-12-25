@@ -29,12 +29,16 @@ var _equipped_weapon_types: Array[String] = ["", "", "", WEAPON_KNIFE, "", ""]
 var _weapon_visuals: Array[Node2D] = []
 var _weapon_visual_types: Array[String] = []
 var _weapon_cooldowns: Array[float] = []
+var _last_cardboard_targets: Array[Node2D] = []
+var _last_knife_targets: Array[Node2D] = []
 
 func _ready():
 	health = max_health
 	_weapon_visuals.resize(6)
 	_weapon_visual_types.resize(6)
 	_weapon_cooldowns.resize(6)
+	_last_cardboard_targets.resize(6)
+	_last_knife_targets.resize(6)
 	_weapon_visuals[3] = $KnifeHeld
 	_weapon_visual_types[3] = WEAPON_KNIFE
 	set_equipped_weapons(_equipped_weapon_types)
@@ -97,6 +101,21 @@ func _process(delta):
 			targets.append(target)
 	var target_use_counts: Array[int] = []
 	target_use_counts.resize(targets.size())
+	for slot_index in range(_equipped_weapon_types.size()):
+		var weapon_type := _equipped_weapon_types[slot_index]
+		if weapon_type != WEAPON_CARDBOARD_SWORD and weapon_type != WEAPON_KNIFE:
+			continue
+		var reserved_target := _last_cardboard_targets[slot_index] if weapon_type == WEAPON_CARDBOARD_SWORD else _last_knife_targets[slot_index]
+		if not is_instance_valid(reserved_target):
+			if weapon_type == WEAPON_CARDBOARD_SWORD:
+				_last_cardboard_targets[slot_index] = null
+			else:
+				_last_knife_targets[slot_index] = null
+			continue
+		var reserved_index := targets.find(reserved_target)
+		var reservation_radius := cardboard_sword_radius if weapon_type == WEAPON_CARDBOARD_SWORD else knife_radius
+		if reserved_index >= 0 and global_position.distance_to(reserved_target.global_position) <= reservation_radius:
+			target_use_counts[reserved_index] += 1
 	_attack_weapon_slots(WEAPON_CARDBOARD_SWORD, ready_cardboard_swords, targets, target_use_counts)
 	_attack_weapon_slots(WEAPON_KNIFE, ready_knives, targets, target_use_counts)
 
@@ -121,6 +140,8 @@ func start(pos):
 	_cancel_weapon_swings()
 	for slot_index in range(_weapon_cooldowns.size()):
 		_weapon_cooldowns[slot_index] = 0.0
+		_last_cardboard_targets[slot_index] = null
+		_last_knife_targets[slot_index] = null
 	_invulnerability_time = 0.0
 	$walk_animation.modulate = Color.WHITE
 	show()
@@ -139,6 +160,8 @@ func set_equipped_weapons(slot_weapon_types: Array[String]) -> void:
 	for slot_index in range(6):
 		if _equipped_weapon_types[slot_index] != slot_weapon_types[slot_index]:
 			_weapon_cooldowns[slot_index] = 0.0
+			_last_cardboard_targets[slot_index] = null
+			_last_knife_targets[slot_index] = null
 	_equipped_weapon_types = slot_weapon_types.duplicate()
 	_update_weapon_visuals()
 
@@ -187,7 +210,9 @@ func _update_weapon_facing() -> void:
 				var facing_scale := -2.5 if $walk_animation.flip_h else 2.5
 				_weapon_visuals[slot_index].scale = Vector2(facing_scale, 2.5)
 			else:
-				_weapon_visuals[slot_index].scale = Vector2.ONE
+				var is_swinging: bool = _weapon_visuals[slot_index].call("is_swinging")
+				var facing_scale_x := -1.0 if $walk_animation.flip_h and not is_swinging else 1.0
+				_weapon_visuals[slot_index].scale = Vector2(facing_scale_x, 1.0)
 
 func _cancel_weapon_swings() -> void:
 	for slot_index in range(_weapon_visuals.size()):
@@ -197,6 +222,15 @@ func _cancel_weapon_swings() -> void:
 func _attack_weapon_slots(weapon_type: String, slot_indices: Array[int], targets: Array[Node2D], target_use_counts: Array[int]) -> void:
 	var radius := cardboard_sword_radius if weapon_type == WEAPON_CARDBOARD_SWORD else knife_radius
 	for slot_index in slot_indices:
+		var previous_target := _last_cardboard_targets[slot_index] if weapon_type == WEAPON_CARDBOARD_SWORD else _last_knife_targets[slot_index]
+		if is_instance_valid(previous_target):
+			var previous_target_index := targets.find(previous_target)
+			if previous_target_index >= 0 and global_position.distance_to(previous_target.global_position) <= radius:
+				target_use_counts[previous_target_index] = maxi(target_use_counts[previous_target_index] - 1, 0)
+		if weapon_type == WEAPON_CARDBOARD_SWORD:
+			_last_cardboard_targets[slot_index] = null
+		else:
+			_last_knife_targets[slot_index] = null
 		var weapon_origin: Vector2 = global_position + WEAPON_SLOT_POSITIONS[slot_index]
 		var least_used := 2147483647
 		for candidate_index in range(targets.size()):
@@ -226,7 +260,9 @@ func _attack_weapon_slots(weapon_type: String, slot_indices: Array[int], targets
 			knife.global_position = weapon_origin
 			knife.launch(targets[target_index])
 			_weapon_cooldowns[slot_index] = knife_cooldown
+			_last_knife_targets[slot_index] = targets[target_index]
 		else:
 			_weapon_visuals[slot_index].call("swing", targets[target_index])
 			_weapon_cooldowns[slot_index] = cardboard_sword_cooldown
+			_last_cardboard_targets[slot_index] = targets[target_index]
 		target_use_counts[target_index] += 1
