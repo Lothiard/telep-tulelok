@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://cgvvgjb6fqjnh" path="res://scripts/hud.gd" id="1_oo0fn"]
 [ext_resource type="FontFile" uid="uid://bqx5rrj0pxghd" path="res://assets/fonts/Xolonium-Regular.ttf" id="2_5ysmq"]
 [ext_resource type="Script" path="res://scripts/pixel_hearts.gd" id="3_hearts"]
+[ext_resource type="Script" path="res://scripts/shop_ui.gd" id="4_shop"]
 
 [sub_resource type="InputEventAction" id="InputEventAction_oo0fn"]
 action = &"start_game"
@@ -126,56 +127,15 @@ text = "Kezdés"
 wait_time = 2.0
 one_shot = true
 
-[node name="LevelUpOverlay" type="Control" parent="."]
+[node name="ShopUI" type="Control" parent="."]
 visible = false
 process_mode = 3
-layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="Dimmer" type="ColorRect" parent="LevelUpOverlay"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.02, 0.03, 0.02, 0.78)
-
-[node name="CenterContainer" type="CenterContainer" parent="LevelUpOverlay"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Panel" type="PanelContainer" parent="LevelUpOverlay/CenterContainer"]
-custom_minimum_size = Vector2(520, 260)
-layout_mode = 2
-
-[node name="Contents" type="VBoxContainer" parent="LevelUpOverlay/CenterContainer/Panel"]
-layout_mode = 2
-alignment = 1
-
-[node name="LevelUpMessage" type="Label" parent="LevelUpOverlay/CenterContainer/Panel/Contents"]
-layout_mode = 2
-theme_override_fonts/font = ExtResource("2_5ysmq")
-theme_override_font_sizes/font_size = 42
-text = "Szintet léptél!"
-horizontal_alignment = 1
-
-[node name="LevelUpButton" type="Button" parent="LevelUpOverlay/CenterContainer/Panel/Contents"]
-custom_minimum_size = Vector2(180, 64)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_fonts/font = ExtResource("2_5ysmq")
-theme_override_font_sizes/font_size = 30
-text = "Rendben"
+script = ExtResource("4_shop")
 
 [connection signal="pressed" from="StartButton" to="." method="_on_start_button_pressed"]
 [connection signal="timeout" from="MessageTimer" to="." method="_on_message_timer_timeout"]
-[connection signal="pressed" from="LevelUpOverlay/CenterContainer/Panel/Contents/LevelUpButton" to="." method="_on_level_up_button_pressed"]

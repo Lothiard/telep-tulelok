@@ -23,6 +23,10 @@ var xp := 0
 var xp_to_level := 100
 var level := 1
 var level_up_pending := false
+var inventory_weapon_ids: Array[int] = []
+var equipped_weapon_ids: Array[int] = [-1, -1, -1, 0, -1, -1]
+var _next_weapon_id := 1
+var _shop_offer_used := false
 var _music_bus_index := -1
 var _music_low_pass: AudioEffectLowPassFilter
 var _music_base_volume := 0.0
@@ -63,6 +67,11 @@ func new_game() -> void:
 	level = 1
 	xp_to_level = _xp_required_for_level(level)
 	level_up_pending = false
+	inventory_weapon_ids.clear()
+	equipped_weapon_ids.assign([-1, -1, -1, 0, -1, -1])
+	_next_weapon_id = 1
+	_shop_offer_used = false
+	$Player.set_equipped_weapons(equipped_weapon_ids)
 	$Player.start($StartPosition.position)
 	$StartTimer.start()
 	$HUD.update_score(score)
@@ -132,29 +141,69 @@ func collect_xp(amount: int) -> void:
 		xp += amount
 		spawn_burst($Player.global_position, Color(1.0, 0.82, 0.2), 28, 180.0)
 		if xp >= xp_to_level:
-			xp -= xp_to_level
-			level += 1
-			xp_to_level = _xp_required_for_level(level)
-			level_up_pending = true
-			spawn_burst(Vector2(get_viewport().get_visible_rect().size.x * 0.5, 28.0), Color(0.55, 1.0, 0.35), 80, 360.0, $HUD)
-			_set_music_muffled(true)
-			get_tree().paused = true
-			$HUD.show_level_up()
+			_begin_level_up_shop()
 		$HUD.update_xp(xp, xp_to_level, level)
 
-func _on_level_up_closed() -> void:
+func _begin_level_up_shop() -> void:
+	xp -= xp_to_level
+	level += 1
+	xp_to_level = _xp_required_for_level(level)
+	level_up_pending = true
+	_shop_offer_used = false
+	spawn_burst(Vector2(get_viewport().get_visible_rect().size.x * 0.5, 28.0), Color(0.55, 1.0, 0.35), 80, 360.0, $HUD)
+	_set_music_muffled(true)
+	get_tree().paused = true
+	$HUD.show_shop(level, inventory_weapon_ids, equipped_weapon_ids, true)
+
+func _on_shop_offer_selected() -> void:
+	if not level_up_pending or _shop_offer_used:
+		return
+	inventory_weapon_ids.append(_next_weapon_id)
+	_next_weapon_id += 1
+	_shop_offer_used = true
+	$HUD.show_shop(level, inventory_weapon_ids, equipped_weapon_ids, false)
+
+func _on_shop_item_dropped(source_kind: String, source_index: int, target_kind: String, target_index: int, item_id: int) -> void:
+	var displaced_item := -1
+	if source_kind == "inventory" and target_kind == "equipment":
+		if source_index < 0 or source_index >= inventory_weapon_ids.size():
+			return
+		if target_index < 0 or target_index >= equipped_weapon_ids.size() or inventory_weapon_ids[source_index] != item_id:
+			return
+		inventory_weapon_ids.remove_at(source_index)
+		displaced_item = equipped_weapon_ids[target_index]
+		if displaced_item >= 0:
+			inventory_weapon_ids.append(displaced_item)
+		equipped_weapon_ids[target_index] = item_id
+	elif source_kind == "equipment" and target_kind == "equipment":
+		if source_index < 0 or source_index >= equipped_weapon_ids.size() or target_index < 0 or target_index >= equipped_weapon_ids.size():
+			return
+		if equipped_weapon_ids[source_index] != item_id:
+			return
+		if source_index == target_index:
+			return
+		displaced_item = equipped_weapon_ids[target_index]
+		equipped_weapon_ids[target_index] = item_id
+		equipped_weapon_ids[source_index] = displaced_item
+	elif source_kind == "equipment" and target_kind == "inventory":
+		if source_index < 0 or source_index >= equipped_weapon_ids.size() or equipped_weapon_ids[source_index] != item_id:
+			return
+		equipped_weapon_ids[source_index] = -1
+		inventory_weapon_ids.append(item_id)
+	else:
+		return
+
+	$Player.set_equipped_weapons(equipped_weapon_ids)
+	$HUD.show_shop(level, inventory_weapon_ids, equipped_weapon_ids, not _shop_offer_used)
+
+func _on_shop_closed() -> void:
 	_set_music_muffled(false)
+	get_tree().paused = false
 	if level_up_pending:
 		level_up_pending = false
 		if xp >= xp_to_level:
-			xp -= xp_to_level
-			level += 1
-			xp_to_level = _xp_required_for_level(level)
-			level_up_pending = true
-			_set_music_muffled(true)
-			get_tree().paused = true
-			$HUD.show_level_up()
-		$HUD.update_xp(xp, xp_to_level, level)
+			_begin_level_up_shop()
+	$HUD.update_xp(xp, xp_to_level, level)
 
 func _set_music_muffled(muffled: bool) -> void:
 	if _music_transition and _music_transition.is_running():

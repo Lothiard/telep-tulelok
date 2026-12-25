@@ -61,7 +61,9 @@ stream = ExtResource("5_tbgi4")
 
 [connection signal="hit" from="Player" to="." method="game_over"]
 [connection signal="health_changed" from="Player" to="HUD" method="update_health"]
-[connection signal="level_up_closed" from="HUD" to="." method="_on_level_up_closed"]
+[connection signal="shop_offer_selected" from="HUD" to="." method="_on_shop_offer_selected"]
+[connection signal="shop_item_dropped" from="HUD" to="." method="_on_shop_item_dropped"]
+[connection signal="shop_closed" from="HUD" to="." method="_on_shop_closed"]
 [connection signal="timeout" from="MobTimer" to="." method="_on_mob_timer_timeout"]
 [connection signal="timeout" from="ScoreTimer" to="." method="_on_score_timer_timeout"]
 [connection signal="timeout" from="StartTimer" to="." method="_on_start_timer_timeout"]
