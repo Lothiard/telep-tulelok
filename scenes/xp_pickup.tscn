@@ -10,7 +10,7 @@ radius = 34.0
 collision_mask = 1
 script = ExtResource("1_pickup")
 
-[node name="ForintNote" type="Sprite2D" parent="."]
+[node name="Banknote" type="Sprite2D" parent="."]
 texture = ExtResource("2_forint")
 scale = Vector2(0.075, 0.075)
 

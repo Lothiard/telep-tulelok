@@ -5,6 +5,15 @@ const MUSIC_BUS_NAME = "TelepMusic"
 const MUSIC_CLEAR_CUTOFF := 20500.0
 const MUSIC_MUFFLED_CUTOFF := 3200.0
 const MUSIC_TRANSITION_DURATION := 0.8
+const BANKNOTE_TEXTURES := [
+	preload("res://assets/sprites/forint_1k.png"),
+	preload("res://assets/sprites/forint_2k.png"),
+	preload("res://assets/sprites/forint_5k.png"),
+	preload("res://assets/sprites/forint_10k.png"),
+	preload("res://assets/sprites/forint_20k.png"),
+]
+const BANKNOTE_XP_VALUES := [10, 20, 50, 100, 200]
+const DEFAULT_BANKNOTE_WEIGHTS := [60, 25, 10, 4, 1]
 
 @export var mob_scene: PackedScene
 @export var xp_pickup_scene: PackedScene
@@ -86,9 +95,33 @@ func _on_start_timer_timeout() -> void:
 	$MobTimer.start()
 	$ScoreTimer.start()
 
-func drop_xp(world_position: Vector2, amount: int) -> void:
+func drop_banknote(world_position: Vector2, weights: Array[int] = []) -> void:
+	var drop_weights: Array = DEFAULT_BANKNOTE_WEIGHTS if weights.is_empty() else weights
+	if drop_weights.size() != BANKNOTE_XP_VALUES.size():
+		push_error("Banknote drop weights must have one entry per denomination.")
+		return
+
+	var total_weight := 0
+	for weight in drop_weights:
+		if weight < 0:
+			push_error("Banknote drop weights cannot be negative.")
+			return
+		total_weight += weight
+	if total_weight == 0:
+		push_error("At least one banknote drop weight must be greater than zero.")
+		return
+
+	var roll := randi_range(1, total_weight)
+	var banknote_index := 0
+	for index in range(drop_weights.size()):
+		roll -= drop_weights[index]
+		if roll <= 0:
+			banknote_index = index
+			break
+
 	var pickup = xp_pickup_scene.instantiate()
 	pickup.position = world_position
+	pickup.call("configure", BANKNOTE_XP_VALUES[banknote_index], BANKNOTE_TEXTURES[banknote_index])
 	pickup.connect("collected", collect_xp)
 	add_child(pickup)
 

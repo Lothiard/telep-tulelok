@@ -63,7 +63,7 @@ func _on_body_entered(_body: Node2D) -> void:
 		is_alive = false
 		hide()
 		$CollisionShape2D.set_deferred("disabled", true)
-		get_tree().current_scene.call("drop_xp", global_position, 50)
+		get_tree().current_scene.call("drop_banknote", global_position)
 		hit.emit()
 
 func start(pos):

@@ -2,9 +2,14 @@ extends Area2D
 
 signal collected(amount: int)
 
-@export var value := 25
+@export var value := 200
 var _starting_y := 0.0
 var _time := 0.0
+
+func configure(note_value: int, note_texture: Texture2D) -> void:
+	value = note_value
+	$Banknote.texture = note_texture
+	$Banknote.scale = Vector2.ONE * (65.1 / note_texture.get_width())
 
 func _ready() -> void:
 	add_to_group("xp_pickups")

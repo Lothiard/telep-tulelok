@@ -1,6 +1,7 @@
 extends RigidBody2D
 
 @export var max_health := 3
+@export var banknote_drop_weights: Array[int] = []
 var health := 3
 var player: Node2D
 var _flash_tween: Tween
@@ -34,5 +35,5 @@ func take_damage(amount: int) -> void:
 	_flash_tween = create_tween()
 	_flash_tween.tween_property($AnimatedSprite2D, "modulate", Color.WHITE, 0.22)
 	if health <= 0:
-		game.call("drop_xp", global_position, 25)
+		game.call("drop_banknote", global_position, banknote_drop_weights)
 		queue_free()
