@@ -226,8 +226,8 @@ func _crack_segments(variant: int) -> Array[PackedVector2Array]:
 	return segments
 
 func _road_node(grid: Vector2i) -> Vector2:
-	var offset_x := (floori(_noise(grid.x, grid.y, 307) * 7.0) - 3) * TILE_SIZE
-	var offset_y := (floori(_noise(grid.x, grid.y, 311) * 7.0) - 3) * TILE_SIZE
+	var offset_x := (floori(_noise(grid.x, grid.y, 307) * 30.0) - 15) * TILE_SIZE
+	var offset_y := (floori(_noise(grid.x, grid.y, 311) * 30.0) - 15) * TILE_SIZE
 	return Vector2(grid.x * ROAD_SPACING + offset_x, grid.y * ROAD_SPACING + offset_y)
 
 func _noise(x: int, y: int, salt: int) -> float:
