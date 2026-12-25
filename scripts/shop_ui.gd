@@ -7,10 +7,11 @@ signal continue_pressed
 const SHOP_SLOT = preload("res://scripts/shop_slot.gd")
 const KNIFE_ICON = preload("res://scripts/knife_icon.gd")
 const CARDBOARD_SWORD_ICON = preload("res://scripts/cardboard_sword_icon.gd")
+const METAL_PIPE_ICON = preload("res://scripts/metal_pipe_icon.gd")
 const SILHOUETTE = preload("res://scripts/shop_silhouette.gd")
 const INVENTORY_GRID = preload("res://scripts/shop_inventory_grid.gd")
 const SHOP_FONT = preload("res://assets/fonts/Xolonium-Regular.ttf")
-const OFFER_WEAPON_TYPES := ["knife", "cardboard_sword", "knife"]
+const OFFER_WEAPON_TYPES := ["knife", "cardboard_sword", "metal_pipe"]
 
 var _level_label: Label
 var _offer_instruction: Label
@@ -275,7 +276,7 @@ func _on_continue_pressed() -> void:
 
 func _weapon_type_for_id(item_id: int) -> String:
 	var weapon_type := str(_weapon_types_by_id.get(item_id, ""))
-	if weapon_type != "knife" and weapon_type != "cardboard_sword":
+	if weapon_type != "knife" and weapon_type != "cardboard_sword" and weapon_type != "metal_pipe":
 		push_error("No supported weapon type is registered for weapon ID %d." % item_id)
 		return ""
 	return weapon_type
@@ -285,6 +286,8 @@ func _weapon_name(weapon_type: String) -> String:
 		return "Bicska"
 	if weapon_type == "cardboard_sword":
 		return "láb"
+	if weapon_type == "metal_pipe":
+		return "Fémcső"
 	push_error("The shop cannot display unsupported weapon type: %s" % weapon_type)
 	return ""
 
@@ -293,6 +296,8 @@ func _weapon_icon_script(weapon_type: String) -> Script:
 		return KNIFE_ICON
 	if weapon_type == "cardboard_sword":
 		return CARDBOARD_SWORD_ICON
+	if weapon_type == "metal_pipe":
+		return METAL_PIPE_ICON
 	push_error("The shop has no icon for weapon type: %s" % weapon_type)
 	return null
 

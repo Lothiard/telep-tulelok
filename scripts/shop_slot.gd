@@ -4,6 +4,7 @@ signal item_dropped(source_kind: String, source_index: int, target_kind: String,
 
 const KNIFE_ICON = preload("res://scripts/knife_icon.gd")
 const CARDBOARD_SWORD_ICON = preload("res://scripts/cardboard_sword_icon.gd")
+const METAL_PIPE_ICON = preload("res://scripts/metal_pipe_icon.gd")
 const SHOP_FONT = preload("res://assets/fonts/Xolonium-Regular.ttf")
 
 var slot_kind := ""
@@ -45,21 +46,14 @@ func configure(kind: String, index: int, current_item_id: int, current_weapon_ty
 	icon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.visible = item_id >= 0
-	if weapon_type == "knife":
-		icon.set_script(KNIFE_ICON)
-	elif weapon_type == "cardboard_sword":
-		icon.set_script(CARDBOARD_SWORD_ICON)
-	elif item_id >= 0:
-		push_error("A shop slot received an unsupported weapon type: %s" % weapon_type)
+	if item_id >= 0:
+		var icon_script := _weapon_icon_script(weapon_type)
+		if icon_script != null:
+			icon.set_script(icon_script)
 	contents.add_child(icon)
 
 	var label := Label.new()
-	if weapon_type == "knife":
-		label.text = "Bicska"
-	elif weapon_type == "cardboard_sword":
-		label.text = "láb"
-	else:
-		label.text = "Üres" if item_id < 0 else ""
+	label.text = _weapon_name(weapon_type) if item_id >= 0 else "Üres"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_override("font", SHOP_FONT)
@@ -70,7 +64,10 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	if item_id < 0:
 		return null
 	var preview := Control.new()
-	preview.set_script(KNIFE_ICON if weapon_type == "knife" else CARDBOARD_SWORD_ICON)
+	var icon_script := _weapon_icon_script(weapon_type)
+	if icon_script == null:
+		return null
+	preview.set_script(icon_script)
 	preview.custom_minimum_size = custom_minimum_size
 	set_drag_preview(preview)
 	return {
@@ -78,6 +75,28 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 		"source_index": slot_index,
 		"item_id": item_id,
 	}
+
+func _weapon_name(type: String) -> String:
+	match type:
+		"knife":
+			return "Bicska"
+		"cardboard_sword":
+			return "láb"
+		"metal_pipe":
+			return "Fémcső"
+	push_error("A shop slot cannot display unsupported weapon type: %s" % type)
+	return ""
+
+func _weapon_icon_script(type: String) -> Script:
+	match type:
+		"knife":
+			return KNIFE_ICON
+		"cardboard_sword":
+			return CARDBOARD_SWORD_ICON
+		"metal_pipe":
+			return METAL_PIPE_ICON
+	push_error("A shop slot has no icon for weapon type: %s" % type)
+	return null
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	if typeof(data) != TYPE_DICTIONARY:

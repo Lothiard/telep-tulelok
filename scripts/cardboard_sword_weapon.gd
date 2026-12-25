@@ -163,18 +163,7 @@ func _target_follow_position() -> Vector2:
 func _damage_enemies_along_swing() -> void:
 	var segment_start := global_position
 	var segment_end := to_global(Vector2(TUBE_LENGTH, 0.0))
-	for enemy in get_tree().get_nodes_in_group("mobs"):
-		if not is_instance_valid(enemy) or not enemy is Node2D:
-			continue
-		var target := enemy as Node2D
-		var target_id := target.get_instance_id()
-		if _hit_enemy_ids.has(target_id):
-			continue
-		if _distance_to_segment(target.global_position, segment_start, segment_end) > HIT_RADIUS:
-			continue
-		_hit_enemy_ids[target_id] = true
-		if target.has_method("take_damage"):
-			target.call("take_damage", 1)
+	damage_enemies_along_segment(segment_start, segment_end, HIT_RADIUS, _hit_enemy_ids)
 
 func _damage_locked_target() -> void:
 	if _locked_target_was_hit:
@@ -194,14 +183,6 @@ func _begin_return() -> void:
 	_elapsed = 0.0
 	_return_start_position = position
 	_return_start_rotation = rotation
-
-func _distance_to_segment(point: Vector2, segment_start: Vector2, segment_end: Vector2) -> float:
-	var segment := segment_end - segment_start
-	var segment_length_squared := segment.length_squared()
-	if segment_length_squared == 0.0:
-		return point.distance_to(segment_start)
-	var projection := clampf((point - segment_start).dot(segment) / segment_length_squared, 0.0, 1.0)
-	return point.distance_to(segment_start + segment * projection)
 
 func _draw() -> void:
 	draw_rect(Rect2(-2.0, -10.0, 77.0, 20.0), Color(0.18, 0.13, 0.08))

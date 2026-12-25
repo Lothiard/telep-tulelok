@@ -4,8 +4,10 @@ signal health_changed(current_health: int, maximum_health: int)
 
 const POCKET_KNIFE_WEAPON = preload("res://scripts/pocket_knife_weapon.gd")
 const CARDBOARD_SWORD_WEAPON = preload("res://scripts/cardboard_sword_weapon.gd")
+const METAL_PIPE_WEAPON = preload("res://scripts/metal_pipe_weapon.gd")
 const WEAPON_KNIFE := "knife"
 const WEAPON_CARDBOARD_SWORD := "cardboard_sword"
+const WEAPON_METAL_PIPE := "metal_pipe"
 const WEAPON_SLOT_POSITIONS := [
 	Vector2(-26.0, -14.0),
 	Vector2(-50.0, 0.0),
@@ -20,6 +22,7 @@ const WEAPON_SLOT_POSITIONS := [
 var health := 5
 var is_alive := false
 var _invulnerability_time := 0.0
+var _facing_direction := Vector2.RIGHT
 var _equipped_weapon_types: Array[String] = ["", "", "", WEAPON_KNIFE, "", ""]
 var _weapons: Array[WeaponBase] = []
 var _weapon_types_by_slot: Array[String] = []
@@ -56,13 +59,14 @@ func _process(delta):
 		$walk_animation.flip_h = true
 	if Input.is_action_pressed("move_up"):
 		velocity.y -= 1
-	_update_weapon_facing()
 	
-	if velocity.length() > 0:
-		velocity = velocity.normalized() * speed
+	if velocity.length_squared() > 0.0:
+		_facing_direction = velocity.normalized()
+		velocity = _facing_direction * speed
 		$walk_animation.play()
 	else:
 		$walk_animation.stop()
+	_update_weapon_poses()
 		
 	position += velocity * delta
 
@@ -92,6 +96,9 @@ func _process(delta):
 			target_use_counts[reserved_index] += 1
 	for weapon in _weapons:
 		if not is_instance_valid(weapon) or not weapon.is_attack_ready():
+			continue
+		if not weapon.requires_target():
+			weapon.attack()
 			continue
 		var radius := weapon.get_attack_radius()
 		var reserved_target := weapon.get_reserved_target()
@@ -179,6 +186,8 @@ func _get_weapon_script(weapon_type: String) -> Script:
 			return POCKET_KNIFE_WEAPON
 		WEAPON_CARDBOARD_SWORD:
 			return CARDBOARD_SWORD_WEAPON
+		WEAPON_METAL_PIPE:
+			return METAL_PIPE_WEAPON
 	return null
 
 func _update_weapon_visuals() -> void:
@@ -205,15 +214,20 @@ func _update_weapon_visuals() -> void:
 			_weapons[slot_index] = weapon_node as WeaponBase
 			_weapon_types_by_slot[slot_index] = weapon_type
 		var weapon := _weapons[slot_index]
-		if not weapon.preserves_slot_position():
-			weapon.position = WEAPON_SLOT_POSITIONS[slot_index]
 		weapon.show()
-	_update_weapon_facing()
+	_update_weapon_poses()
 
-func _update_weapon_facing() -> void:
-	for weapon in _weapons:
+func _update_weapon_poses() -> void:
+	for slot_index in range(_weapons.size()):
+		var weapon := _weapons[slot_index]
 		if is_instance_valid(weapon):
+			if not weapon.preserves_slot_position():
+				var slot_position: Vector2 = WEAPON_SLOT_POSITIONS[slot_index]
+				if $walk_animation.flip_h:
+					slot_position.x = -slot_position.x
+				weapon.position = slot_position
 			weapon.set_facing($walk_animation.flip_h)
+			weapon.set_aim_direction(_facing_direction)
 
 func _cancel_weapon_attacks() -> void:
 	for weapon in _weapons:
