@@ -5,6 +5,7 @@ const MUSIC_BUS_NAME = "TelepMusic"
 const MUSIC_CLEAR_CUTOFF := 20500.0
 const MUSIC_MUFFLED_CUTOFF := 3200.0
 const MUSIC_TRANSITION_DURATION := 0.8
+const BASE_XP_TO_LEVEL := 100
 const BANKNOTE_TEXTURES := [
 	preload("res://assets/sprites/forint_1k.png"),
 	preload("res://assets/sprites/forint_2k.png"),
@@ -60,6 +61,7 @@ func new_game() -> void:
 	score = 0
 	xp = 0
 	level = 1
+	xp_to_level = _xp_required_for_level(level)
 	level_up_pending = false
 	$Player.start($StartPosition.position)
 	$StartTimer.start()
@@ -132,6 +134,7 @@ func collect_xp(amount: int) -> void:
 		if xp >= xp_to_level:
 			xp -= xp_to_level
 			level += 1
+			xp_to_level = _xp_required_for_level(level)
 			level_up_pending = true
 			spawn_burst(Vector2(get_viewport().get_visible_rect().size.x * 0.5, 28.0), Color(0.55, 1.0, 0.35), 80, 360.0, $HUD)
 			_set_music_muffled(true)
@@ -146,6 +149,7 @@ func _on_level_up_closed() -> void:
 		if xp >= xp_to_level:
 			xp -= xp_to_level
 			level += 1
+			xp_to_level = _xp_required_for_level(level)
 			level_up_pending = true
 			_set_music_muffled(true)
 			get_tree().paused = true
@@ -163,6 +167,9 @@ func _set_music_muffled(muffled: bool) -> void:
 	_music_transition.set_trans(Tween.TRANS_LINEAR)
 	_music_transition.tween_property(_music_low_pass, "cutoff_hz", target_cutoff, MUSIC_TRANSITION_DURATION)
 	_music_transition.parallel().tween_property($Music, "volume_db", target_volume, MUSIC_TRANSITION_DURATION)
+
+func _xp_required_for_level(current_level: int) -> int:
+	return BASE_XP_TO_LEVEL * current_level
 
 func spawn_burst(world_position: Vector2, color: Color, count: int, speed: float, parent: Node = null) -> void:
 	var burst = PIXEL_BURST.new()
