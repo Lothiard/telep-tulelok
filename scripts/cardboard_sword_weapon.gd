@@ -1,4 +1,5 @@
-extends Node2D
+extends "res://scripts/weapon_base.gd"
+class_name CardboardSwordWeapon
 
 enum State { IDLE, APPROACH, SWING, IMPACT, FOLLOW_THROUGH, RETURN }
 
@@ -15,6 +16,8 @@ const TARGET_FOLLOW_SPEED := 1600.0
 const STRIKE_DURATION := 0.14
 const IMPACT_HOLD_DURATION := 0.07
 const FOLLOW_THROUGH_DURATION := 0.14
+const ATTACK_RADIUS := 170.0
+const ATTACK_COOLDOWN := 1.5
 
 var _state := State.IDLE
 var _locked_target: Node2D
@@ -26,6 +29,29 @@ var _approach_start_rotation := 0.0
 var _aim_angle := 0.0
 var _elapsed := 0.0
 var _locked_target_was_hit := false
+
+func _ready() -> void:
+	z_as_relative = false
+	z_index = 2
+
+func get_attack_radius() -> float:
+	return ATTACK_RADIUS
+
+func get_attack_cooldown() -> float:
+	return ATTACK_COOLDOWN
+
+func preserves_slot_position() -> bool:
+	return is_swinging()
+
+func set_facing(face_left: bool) -> void:
+	var facing_scale_x := -1.0 if face_left and not is_swinging() else 1.0
+	scale = Vector2(facing_scale_x, 1.0)
+
+func _perform_attack(target: Node2D) -> void:
+	swing(target)
+
+func _reset_attack() -> void:
+	cancel_swing()
 
 func swing(target: Node2D) -> void:
 	if _state != State.IDLE or not is_instance_valid(target):
