@@ -4,11 +4,19 @@ const TILE_SIZE := 96
 const TILES_PER_CHUNK := 16
 const CHUNK_SIZE := TILE_SIZE * TILES_PER_CHUNK
 const ROAD_SPACING := TILE_SIZE * 36
+const ROAD_TILE_CLEARANCE := 103.0
 const BIOME_CELL_SIZE := TILE_SIZE * 12.0
 const PAVEMENT_SITE_CHANCE := 0.14
 const CONCRETE_CRACK_CHANCE := 0.04
+const FENCE_SPAWN_CHANCE := 0.58
+const CARDBOARD_ROLL_SPAWN_CHANCE := 0.3
+const WIRE_FENCE_SCRIPT = preload("res://scripts/wire_fence.gd")
+const CARDBOARD_ROLL_SCRIPT = preload("res://scripts/cardboard_roll.gd")
 
 var chunk_coord := Vector2i.ZERO
+
+func _ready() -> void:
+	_create_concrete_obstacles()
 
 func _draw() -> void:
 	var world_origin := Vector2(chunk_coord.x * CHUNK_SIZE, chunk_coord.y * CHUNK_SIZE)
@@ -22,7 +30,7 @@ func _draw() -> void:
 	_draw_roads(world_origin)
 	_draw_pavement_spots(world_origin)
 
-func _draw_grass_tile(tile_coord: Vector2i, position: Vector2, biome: int) -> void:
+func _draw_grass_tile(tile_coord: Vector2i, tile_position: Vector2, biome: int) -> void:
 	var color := _biome_color(biome)
 	var shade := (_noise(tile_coord.x, tile_coord.y, 11) - 0.5) * 0.1
 	color = Color(
@@ -30,13 +38,13 @@ func _draw_grass_tile(tile_coord: Vector2i, position: Vector2, biome: int) -> vo
 		clampf(color.g + shade, 0.0, 1.0),
 		clampf(color.b + shade, 0.0, 1.0)
 	)
-	draw_rect(Rect2(position, Vector2(TILE_SIZE, TILE_SIZE)), color)
+	draw_rect(Rect2(tile_position, Vector2(TILE_SIZE, TILE_SIZE)), color)
 
 	for detail_index in range(3):
 		var detail_roll := _noise(tile_coord.x * 3 + detail_index, tile_coord.y * 3, 29)
 		if detail_roll < 0.58:
 			continue
-		var detail_position := position + Vector2(
+		var detail_position := tile_position + Vector2(
 			12.0 + _noise(tile_coord.x, tile_coord.y + detail_index, 37) * (TILE_SIZE - 24.0),
 			12.0 + _noise(tile_coord.x + detail_index, tile_coord.y, 43) * (TILE_SIZE - 24.0)
 		)
@@ -44,7 +52,7 @@ func _draw_grass_tile(tile_coord: Vector2i, position: Vector2, biome: int) -> vo
 		draw_rect(Rect2(detail_position, Vector2(3.0, 8.0)), detail_color)
 
 	if biome == 3 and _noise(tile_coord.x, tile_coord.y, 47) > 0.82:
-		var flower_position := position + Vector2(
+		var flower_position := tile_position + Vector2(
 			18.0 + _noise(tile_coord.x, tile_coord.y, 53) * (TILE_SIZE - 36.0),
 			18.0 + _noise(tile_coord.x, tile_coord.y, 59) * (TILE_SIZE - 36.0)
 		)
@@ -143,20 +151,145 @@ func _draw_pavement_spots(world_origin: Vector2) -> void:
 				_try_draw_pavement_site(grid_position, grid_position + Vector2i.DOWN, false, 409, world_origin)
 
 func _try_draw_pavement_site(start_grid: Vector2i, finish_grid: Vector2i, horizontal: bool, site_seed: int, world_origin: Vector2) -> void:
-	if _noise(start_grid.x, start_grid.y, site_seed) >= PAVEMENT_SITE_CHANCE:
+	var site := _pavement_site_data(start_grid, finish_grid, horizontal, site_seed)
+	if site.is_empty():
 		return
 
-	var path := _road_edge_points(_road_node(start_grid), _road_node(finish_grid), horizontal)
-	var fraction := 0.2 + _noise(start_grid.x, start_grid.y, site_seed + 1) * 0.6
-	var center := _point_along_path(path, fraction)
-	var tile_width := 5 + floori(_noise(start_grid.x, start_grid.y, site_seed + 2) * 6.0)
-	var tile_height := 5 + floori(_noise(start_grid.x, start_grid.y, site_seed + 3) * 6.0)
+	var center: Vector2 = site["center"]
+	var tile_width: int = site["width"]
+	var tile_height: int = site["height"]
 	var size := Vector2(tile_width, tile_height) * TILE_SIZE
 	if center.x + size.x * 0.5 < world_origin.x or center.x - size.x * 0.5 > world_origin.x + CHUNK_SIZE:
 		return
 	if center.y + size.y * 0.5 < world_origin.y or center.y - size.y * 0.5 > world_origin.y + CHUNK_SIZE:
 		return
 	_draw_pavement(center, size, tile_width, tile_height, start_grid, site_seed, world_origin)
+
+func _pavement_site_data(start_grid: Vector2i, finish_grid: Vector2i, horizontal: bool, site_seed: int) -> Dictionary:
+	if _noise(start_grid.x, start_grid.y, site_seed) >= PAVEMENT_SITE_CHANCE:
+		return {}
+	var path := _road_edge_points(_road_node(start_grid), _road_node(finish_grid), horizontal)
+	var fraction := 0.2 + _noise(start_grid.x, start_grid.y, site_seed + 1) * 0.6
+	return {
+		"center": _point_along_path(path, fraction),
+		"width": 5 + floori(_noise(start_grid.x, start_grid.y, site_seed + 2) * 6.0),
+		"height": 5 + floori(_noise(start_grid.x, start_grid.y, site_seed + 3) * 6.0),
+	}
+
+func _create_concrete_obstacles() -> void:
+	var world_origin := Vector2(chunk_coord.x * CHUNK_SIZE, chunk_coord.y * CHUNK_SIZE)
+	var first_grid_x := floori((world_origin.x - ROAD_SPACING) / ROAD_SPACING)
+	var last_grid_x := floori((world_origin.x + CHUNK_SIZE + ROAD_SPACING) / ROAD_SPACING)
+	var first_grid_y := floori((world_origin.y - ROAD_SPACING) / ROAD_SPACING)
+	var last_grid_y := floori((world_origin.y + CHUNK_SIZE + ROAD_SPACING) / ROAD_SPACING)
+
+	for grid_y in range(first_grid_y, last_grid_y + 1):
+		for grid_x in range(first_grid_x, last_grid_x + 1):
+			var grid_position := Vector2i(grid_x, grid_y)
+			if grid_x < last_grid_x:
+				_create_site_obstacles(grid_position, grid_position + Vector2i.RIGHT, true, 401, world_origin)
+			if grid_y < last_grid_y:
+				_create_site_obstacles(grid_position, grid_position + Vector2i.DOWN, false, 409, world_origin)
+
+func _create_site_obstacles(start_grid: Vector2i, finish_grid: Vector2i, horizontal: bool, site_seed: int, world_origin: Vector2) -> void:
+	var site := _pavement_site_data(start_grid, finish_grid, horizontal, site_seed)
+	if site.is_empty():
+		return
+	var center: Vector2 = site["center"]
+	var tile_width: int = site["width"]
+	var tile_height: int = site["height"]
+	var top_left := center - Vector2(tile_width, tile_height) * TILE_SIZE * 0.5
+	for obstacle in _site_obstacles(start_grid, tile_width, tile_height, top_left, site_seed):
+		var obstacle_position: Vector2 = obstacle["position"]
+		if _is_road_tile(obstacle_position):
+			continue
+		if floori(obstacle_position.x / CHUNK_SIZE) != chunk_coord.x or floori(obstacle_position.y / CHUNK_SIZE) != chunk_coord.y:
+			continue
+		var obstacle_node: StaticBody2D
+		if obstacle["type"] == "fence":
+			obstacle_node = WIRE_FENCE_SCRIPT.new()
+			obstacle_node.set("horizontal", obstacle["horizontal"])
+		else:
+			obstacle_node = CARDBOARD_ROLL_SCRIPT.new()
+		obstacle_node.position = obstacle_position - world_origin
+		add_child(obstacle_node)
+
+func _site_obstacles(site_grid: Vector2i, tile_width: int, tile_height: int, top_left: Vector2, site_seed: int) -> Array[Dictionary]:
+	var obstacles: Array[Dictionary] = []
+	var entrance_x := floori(tile_width * 0.5)
+	for tile_x in range(tile_width):
+		if tile_x != entrance_x and _site_roll(site_grid, tile_x, 0, 503 + site_seed) < FENCE_SPAWN_CHANCE:
+			obstacles.append({"type": "fence", "position": top_left + Vector2((tile_x + 0.5) * TILE_SIZE, 0.0), "horizontal": true})
+		if tile_x != entrance_x and _site_roll(site_grid, tile_x, tile_height - 1, 503 + site_seed) < FENCE_SPAWN_CHANCE:
+			obstacles.append({"type": "fence", "position": top_left + Vector2((tile_x + 0.5) * TILE_SIZE, tile_height * TILE_SIZE), "horizontal": true})
+
+	for tile_y in range(1, tile_height - 1):
+		if _site_roll(site_grid, 0, tile_y, 503 + site_seed) < FENCE_SPAWN_CHANCE:
+			obstacles.append({"type": "fence", "position": top_left + Vector2(0.0, (tile_y + 0.5) * TILE_SIZE), "horizontal": false})
+		if _site_roll(site_grid, tile_width - 1, tile_y, 503 + site_seed) < FENCE_SPAWN_CHANCE:
+			obstacles.append({"type": "fence", "position": top_left + Vector2(tile_width * TILE_SIZE, (tile_y + 0.5) * TILE_SIZE), "horizontal": false})
+
+	for tile_y in range(1, tile_height - 1):
+		for tile_x in range(1, tile_width - 1):
+			if tile_x == entrance_x and (tile_y == 1 or tile_y == tile_height - 2):
+				continue
+			if tile_x == floori(tile_width * 0.5) and tile_y == floori(tile_height * 0.5):
+				continue
+			if tile_x != 1 and tile_x != tile_width - 2 and tile_y != 1 and tile_y != tile_height - 2:
+				continue
+			if _site_roll(site_grid, tile_x, tile_y, 607 + site_seed) >= CARDBOARD_ROLL_SPAWN_CHANCE:
+				continue
+			obstacles.append({
+				"type": "roll",
+				"position": top_left + (Vector2(tile_x, tile_y) + Vector2.ONE * 0.5) * TILE_SIZE,
+				"horizontal": false,
+			})
+	return obstacles
+
+func _site_roll(site_grid: Vector2i, tile_x: int, tile_y: int, salt: int) -> float:
+	return _noise(site_grid.x * 13 + tile_x, site_grid.y * 17 + tile_y, salt)
+
+func _is_road_tile(world_position: Vector2) -> bool:
+	var tile_center := Vector2(
+		(floori(world_position.x / TILE_SIZE) + 0.5) * TILE_SIZE,
+		(floori(world_position.y / TILE_SIZE) + 0.5) * TILE_SIZE
+	)
+	var approximate_grid := Vector2i(
+		floori(tile_center.x / ROAD_SPACING),
+		floori(tile_center.y / ROAD_SPACING)
+	)
+	for grid_y in range(approximate_grid.y - 2, approximate_grid.y + 3):
+		for grid_x in range(approximate_grid.x - 2, approximate_grid.x + 3):
+			var grid_position := Vector2i(grid_x, grid_y)
+			var horizontal_path := _road_edge_points(
+				_road_node(grid_position),
+				_road_node(grid_position + Vector2i.RIGHT),
+				true
+			)
+			if _path_is_within_road_tile(horizontal_path, tile_center):
+				return true
+			var vertical_path := _road_edge_points(
+				_road_node(grid_position),
+				_road_node(grid_position + Vector2i.DOWN),
+				false
+			)
+			if _path_is_within_road_tile(vertical_path, tile_center):
+				return true
+	return false
+
+func _path_is_within_road_tile(path: PackedVector2Array, tile_center: Vector2) -> bool:
+	for index in range(path.size() - 1):
+		var start := path[index]
+		var segment := path[index + 1] - start
+		var segment_length_squared := segment.length_squared()
+		if segment_length_squared == 0.0:
+			if tile_center.distance_to(start) <= ROAD_TILE_CLEARANCE:
+				return true
+			continue
+		var projection := clampf((tile_center - start).dot(segment) / segment_length_squared, 0.0, 1.0)
+		if tile_center.distance_to(start + segment * projection) <= ROAD_TILE_CLEARANCE:
+			return true
+	return false
 
 func _point_along_path(path: PackedVector2Array, fraction: float) -> Vector2:
 	var total_length := 0.0

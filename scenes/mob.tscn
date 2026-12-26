@@ -53,7 +53,7 @@ height = 48.0
 [node name="Mob" type="RigidBody2D" unique_id=306485682]
 position = Vector2(285, 486)
 z_index = 1
-collision_mask = 0
+collision_mask = 2
 gravity_scale = 0.0
 script = ExtResource("1_bsing")
 

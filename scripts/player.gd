@@ -22,6 +22,7 @@ const WEAPON_SLOT_POSITIONS := [
 var health := 5
 var is_alive := false
 var _invulnerability_time := 0.0
+var _movement_velocity := Vector2.ZERO
 var _facing_direction := Vector2.RIGHT
 var _equipped_weapon_types: Array[String] = ["", "", "", WEAPON_KNIFE, "", ""]
 var _weapons: Array[WeaponBase] = []
@@ -66,9 +67,8 @@ func _process(delta):
 		$walk_animation.play()
 	else:
 		$walk_animation.stop()
+	_movement_velocity = velocity
 	_update_weapon_poses()
-		
-	position += velocity * delta
 
 	var targets: Array[Node2D] = []
 	var targeting_radius := 0.0
@@ -117,6 +117,29 @@ func _process(delta):
 		var target_index := targets.find(target)
 		target_use_counts[target_index] += 1
 
+func _physics_process(delta: float) -> void:
+	if not is_alive or _movement_velocity.is_zero_approx():
+		return
+	var motion := _movement_velocity * delta
+	var horizontal_destination := global_position + Vector2(motion.x, 0.0)
+	if _can_move_to(horizontal_destination):
+		global_position = horizontal_destination
+	var vertical_destination := global_position + Vector2(0.0, motion.y)
+	if _can_move_to(vertical_destination):
+		global_position = vertical_destination
+
+func _can_move_to(destination: Vector2) -> bool:
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = $CollisionShape2D.shape
+	var shape_transform: Transform2D = $CollisionShape2D.global_transform
+	shape_transform.origin += destination - global_position
+	query.transform = shape_transform
+	query.collision_mask = 2
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	query.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
 func _find_target_for_weapon(weapon: WeaponBase, targets: Array[Node2D], target_use_counts: Array[int]) -> Node2D:
 	var radius := weapon.get_attack_radius()
 	var least_used := 2147483647
@@ -159,6 +182,7 @@ func start(pos):
 	position = pos
 	health = max_health
 	is_alive = true
+	_movement_velocity = Vector2.ZERO
 	for weapon in _weapons:
 		if is_instance_valid(weapon):
 			weapon.reset_weapon()
