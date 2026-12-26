@@ -5,6 +5,7 @@ enum State { IDLE, APPROACH, SWING, IMPACT, FOLLOW_THROUGH, RETURN }
 
 const TUBE_LENGTH := 72.0
 const HIT_RADIUS := 16.0
+const DAMAGE := 1.5
 const SWING_HALF_ARC := 1.2
 const STRIKE_END_OFFSET := -0.5
 const FOLLOW_THROUGH_END_OFFSET := -1.2
@@ -163,7 +164,7 @@ func _target_follow_position() -> Vector2:
 func _damage_enemies_along_swing() -> void:
 	var segment_start := global_position
 	var segment_end := to_global(Vector2(TUBE_LENGTH, 0.0))
-	damage_enemies_along_segment(segment_start, segment_end, HIT_RADIUS, _hit_enemy_ids)
+	damage_enemies_along_segment(segment_start, segment_end, HIT_RADIUS, _hit_enemy_ids, DAMAGE)
 
 func _damage_locked_target() -> void:
 	if _locked_target_was_hit:
@@ -176,7 +177,7 @@ func _damage_locked_target() -> void:
 		return
 	_hit_enemy_ids[target_id] = true
 	if _locked_target.has_method("take_damage"):
-		_locked_target.call("take_damage", 1)
+		_locked_target.call("take_damage", DAMAGE)
 
 func _begin_return() -> void:
 	_state = State.RETURN

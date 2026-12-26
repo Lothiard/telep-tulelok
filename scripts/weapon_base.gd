@@ -67,7 +67,7 @@ func damage_enemies_along_segment(
 	segment_end: Vector2,
 	hit_radius: float,
 	hit_enemy_ids: Dictionary,
-	damage_amount: int = 1,
+	damage_amount: float = 1.0,
 	knockback: Vector2 = Vector2.ZERO
 ) -> void:
 	for enemy in get_tree().get_nodes_in_group("mobs"):

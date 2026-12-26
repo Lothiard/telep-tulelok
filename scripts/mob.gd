@@ -6,7 +6,7 @@ const MAX_KNOCKBACK_SPEED := 2500.0
 
 @export var max_health := 3
 @export var banknote_drop_weights: Array[int] = []
-var health := 3
+var health := 3.0
 var player: Node2D
 var _flash_tween: Tween
 var _knockback_velocity := Vector2.ZERO
@@ -29,7 +29,7 @@ func _ready():
 func _on_visible_on_screen_notifier_2d_screen_exited():
 	queue_free()
 
-func take_damage(amount: int, knockback: Vector2 = Vector2.ZERO) -> void:
+func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 	if health <= 0:
 		return
 	health -= amount
