@@ -36,9 +36,6 @@ func get_attack_radius() -> float:
 func get_attack_cooldown() -> float:
 	return ATTACK_COOLDOWN
 
-func requires_target() -> bool:
-	return false
-
 func preserves_slot_position() -> bool:
 	return _state != State.IDLE
 
@@ -46,12 +43,13 @@ func _on_aim_direction_changed() -> void:
 	if _state == State.IDLE:
 		rotation = _local_aim_angle()
 
-func _perform_attack(_target: Node2D) -> void:
-	if _state != State.IDLE:
+func _perform_attack(target: Node2D) -> void:
+	if _state != State.IDLE or not is_instance_valid(target):
 		return
 	_home_position = position
-	_home_rotation = _local_aim_angle()
-	_swing_direction = _aim_direction
+	var parent_node := get_parent() as Node2D
+	_swing_direction = parent_node.global_position.direction_to(target.global_position)
+	_home_rotation = _swing_direction.rotated(-parent_node.global_rotation).angle()
 	_swing_start_rotation = _home_rotation - SWING_HALF_ARC
 	_swing_end_rotation = _home_rotation + SWING_HALF_ARC
 	rotation = _swing_start_rotation
