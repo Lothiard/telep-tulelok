@@ -12,6 +12,7 @@ const FENCE_SPAWN_CHANCE := 0.58
 const CARDBOARD_ROLL_SPAWN_CHANCE := 0.3
 const WIRE_FENCE_SCRIPT = preload("res://scripts/wire_fence.gd")
 const CARDBOARD_ROLL_SCRIPT = preload("res://scripts/cardboard_roll.gd")
+const WATERMELON_BOX_SCRIPT = preload("res://scripts/watermelon_box.gd")
 
 var chunk_coord := Vector2i.ZERO
 var world_seed := 1
@@ -210,8 +211,10 @@ func _create_site_obstacles(start_grid: Vector2i, finish_grid: Vector2i, horizon
 		if obstacle["type"] == "fence":
 			obstacle_node = WIRE_FENCE_SCRIPT.new()
 			obstacle_node.set("horizontal", obstacle["horizontal"])
-		else:
+		elif obstacle["type"] == "roll":
 			obstacle_node = CARDBOARD_ROLL_SCRIPT.new()
+		else:
+			obstacle_node = WATERMELON_BOX_SCRIPT.new()
 		obstacle_node.position = obstacle_position - world_origin
 		add_child(obstacle_node)
 
@@ -240,8 +243,11 @@ func _site_obstacles(site_grid: Vector2i, tile_width: int, tile_height: int, top
 				continue
 			if _site_roll(site_grid, tile_x, tile_y, 607 + site_seed) >= CARDBOARD_ROLL_SPAWN_CHANCE:
 				continue
+			var obstacle_type := "roll"
+			if _site_roll(site_grid, tile_x, tile_y, 809 + site_seed) >= 0.5:
+				obstacle_type = "watermelon_box"
 			obstacles.append({
-				"type": "roll",
+				"type": obstacle_type,
 				"position": top_left + (Vector2(tile_x, tile_y) + Vector2.ONE * 0.5) * TILE_SIZE,
 				"horizontal": false,
 			})
