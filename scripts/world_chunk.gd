@@ -6,7 +6,7 @@ const CHUNK_SIZE := TILE_SIZE * TILES_PER_CHUNK
 const ROAD_SPACING := TILE_SIZE * 36
 const ROAD_TILE_CLEARANCE := 103.0
 const BIOME_CELL_SIZE := TILE_SIZE * 12.0
-const PAVEMENT_SITE_CHANCE := 0.14
+const PAVEMENT_SITE_CHANCE := 0.45
 const CONCRETE_CRACK_CHANCE := 0.04
 const FENCE_SPAWN_CHANCE := 0.58
 const CARDBOARD_ROLL_SPAWN_CHANCE := 0.3
@@ -14,6 +14,7 @@ const WIRE_FENCE_SCRIPT = preload("res://scripts/wire_fence.gd")
 const CARDBOARD_ROLL_SCRIPT = preload("res://scripts/cardboard_roll.gd")
 
 var chunk_coord := Vector2i.ZERO
+var world_seed := 1
 
 func _ready() -> void:
 	_create_concrete_obstacles()
@@ -364,5 +365,5 @@ func _road_node(grid: Vector2i) -> Vector2:
 	return Vector2(grid.x * ROAD_SPACING + offset_x, grid.y * ROAD_SPACING + offset_y)
 
 func _noise(x: int, y: int, salt: int) -> float:
-	var value := hash(Vector3i(x, y, salt))
+	var value := hash(Vector4i(x, y, salt, world_seed))
 	return float(value & 0x7fffffff) / 2147483647.0

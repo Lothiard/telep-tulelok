@@ -79,6 +79,7 @@ func new_game() -> void:
 	_shop_offer_used = false
 	$Player.set_equipped_weapons(_weapon_types_for_slots(equipped_weapon_ids))
 	$Player.start($StartPosition.position)
+	$World.randomize_world()
 	$StartTimer.start()
 	$HUD.update_score(score)
 	$HUD.update_xp(xp, xp_to_level, level)
