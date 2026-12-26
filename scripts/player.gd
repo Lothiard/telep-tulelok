@@ -3,9 +3,11 @@ signal hit
 signal health_changed(current_health: int, maximum_health: int)
 
 const POCKET_KNIFE_WEAPON = preload("res://scripts/pocket_knife_weapon.gd")
+const KITCHEN_KNIFE_WEAPON = preload("res://scripts/kitchen_knife_weapon.gd")
 const CARDBOARD_SWORD_WEAPON = preload("res://scripts/cardboard_sword_weapon.gd")
 const METAL_PIPE_WEAPON = preload("res://scripts/metal_pipe_weapon.gd")
 const WEAPON_KNIFE := "knife"
+const WEAPON_KITCHEN_KNIFE := "kitchen_knife"
 const WEAPON_CARDBOARD_SWORD := "cardboard_sword"
 const WEAPON_METAL_PIPE := "metal_pipe"
 const WEAPON_SLOT_POSITIONS := [
@@ -208,6 +210,8 @@ func _get_weapon_script(weapon_type: String) -> Script:
 	match weapon_type:
 		WEAPON_KNIFE:
 			return POCKET_KNIFE_WEAPON
+		WEAPON_KITCHEN_KNIFE:
+			return KITCHEN_KNIFE_WEAPON
 		WEAPON_CARDBOARD_SWORD:
 			return CARDBOARD_SWORD_WEAPON
 		WEAPON_METAL_PIPE:

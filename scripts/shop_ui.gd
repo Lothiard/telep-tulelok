@@ -6,16 +6,22 @@ signal continue_pressed
 
 const SHOP_SLOT = preload("res://scripts/shop_slot.gd")
 const KNIFE_ICON = preload("res://scripts/knife_icon.gd")
+const KITCHEN_KNIFE_ICON = preload("res://scripts/kitchen_knife_icon.gd")
 const CARDBOARD_SWORD_ICON = preload("res://scripts/cardboard_sword_icon.gd")
 const METAL_PIPE_ICON = preload("res://scripts/metal_pipe_icon.gd")
 const SILHOUETTE = preload("res://scripts/shop_silhouette.gd")
 const INVENTORY_GRID = preload("res://scripts/shop_inventory_grid.gd")
 const SHOP_FONT = preload("res://assets/fonts/Xolonium-Regular.ttf")
-const OFFER_WEAPON_TYPES := ["knife", "cardboard_sword", "metal_pipe"]
+const OFFER_CARD_COUNT := 3
+const OFFER_WEAPON_TYPES := ["knife", "kitchen_knife", "cardboard_sword", "metal_pipe"]
 
 var _level_label: Label
 var _offer_instruction: Label
 var _offer_buttons: Array[Button] = []
+var _offer_names: Array[Label] = []
+var _offer_icons: Array[Control] = []
+var _offer_weapon_types: Array[String] = []
+var _offers_level := -1
 var _inventory_row
 var _left_slots: VBoxContainer
 var _right_slots: VBoxContainer
@@ -38,6 +44,10 @@ func open_shop(level: int, inventory_items: Array[int], equipped_slots: Array[in
 	_equipped_slots = equipped_slots.duplicate()
 	_weapon_types_by_id = weapon_types_by_id.duplicate()
 	_offer_available = offer_available
+	if _offers_level != level:
+		_offers_level = level
+		_offer_weapon_types = _randomize_offer_types()
+		_refresh_offer_cards()
 	_refresh_shop()
 	show()
 
@@ -75,8 +85,7 @@ func _build_offers_panel() -> void:
 	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	contents.add_child(cards)
 
-	for index in range(3):
-		var weapon_type: String = OFFER_WEAPON_TYPES[index]
+	for index in range(OFFER_CARD_COUNT):
 		var card := _make_panel(true)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -87,17 +96,18 @@ func _build_offers_panel() -> void:
 		card_contents.add_theme_constant_override("separation", 12)
 		card.add_child(card_contents)
 
-		var weapon_name := _make_label(_weapon_name(weapon_type), 27)
+		var weapon_name := _make_label("", 27)
 		weapon_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card_contents.add_child(weapon_name)
+		_offer_names.append(weapon_name)
 
 		var icon := Control.new()
-		icon.set_script(_weapon_icon_script(weapon_type))
 		icon.custom_minimum_size = Vector2(130.0, 170.0)
 		icon.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		icon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card_contents.add_child(icon)
+		_offer_icons.append(icon)
 
 		var button := Button.new()
 		button.text = "Választ"
@@ -106,7 +116,7 @@ func _build_offers_panel() -> void:
 		button.add_theme_font_override("font", SHOP_FONT)
 		button.add_theme_font_size_override("font_size", 21)
 		_style_button(button)
-		button.pressed.connect(_on_offer_pressed.bind(weapon_type))
+		button.pressed.connect(_on_offer_pressed.bind(index))
 		card_contents.add_child(button)
 		_offer_buttons.append(button)
 
@@ -225,6 +235,26 @@ func _refresh_shop() -> void:
 	_refresh_inventory()
 	_refresh_equipment()
 
+func _refresh_offer_cards() -> void:
+	if _offer_weapon_types.size() != OFFER_CARD_COUNT:
+		push_error("The shop must generate exactly three weapon offers.")
+		return
+	for index in range(OFFER_CARD_COUNT):
+		var weapon_type := _offer_weapon_types[index]
+		_offer_names[index].text = _weapon_name(weapon_type)
+		_offer_icons[index].set_script(_weapon_icon_script(weapon_type))
+		_offer_icons[index].queue_redraw()
+
+func _randomize_offer_types() -> Array[String]:
+	var available_types: Array[String] = []
+	for weapon_type in OFFER_WEAPON_TYPES:
+		available_types.append(weapon_type)
+	available_types.shuffle()
+	var randomized_types: Array[String] = []
+	for index in range(mini(OFFER_CARD_COUNT, available_types.size())):
+		randomized_types.append(available_types[index])
+	return randomized_types
+
 func _update_inventory_columns() -> void:
 	if _inventory_row == null:
 		return
@@ -264,9 +294,9 @@ func _refresh_equipment() -> void:
 		else:
 			_right_slots.add_child(slot)
 
-func _on_offer_pressed(weapon_type: String) -> void:
-	if _offer_available:
-		offer_selected.emit(weapon_type)
+func _on_offer_pressed(card_index: int) -> void:
+	if _offer_available and card_index >= 0 and card_index < _offer_weapon_types.size():
+		offer_selected.emit(_offer_weapon_types[card_index])
 
 func _on_slot_item_dropped(source_kind: String, source_index: int, target_kind: String, target_index: int, item_id: int) -> void:
 	item_dropped.emit(source_kind, source_index, target_kind, target_index, item_id)
@@ -276,7 +306,7 @@ func _on_continue_pressed() -> void:
 
 func _weapon_type_for_id(item_id: int) -> String:
 	var weapon_type := str(_weapon_types_by_id.get(item_id, ""))
-	if weapon_type != "knife" and weapon_type != "cardboard_sword" and weapon_type != "metal_pipe":
+	if weapon_type != "knife" and weapon_type != "kitchen_knife" and weapon_type != "cardboard_sword" and weapon_type != "metal_pipe":
 		push_error("No supported weapon type is registered for weapon ID %d." % item_id)
 		return ""
 	return weapon_type
@@ -284,6 +314,8 @@ func _weapon_type_for_id(item_id: int) -> String:
 func _weapon_name(weapon_type: String) -> String:
 	if weapon_type == "knife":
 		return "Bicska"
+	if weapon_type == "kitchen_knife":
+		return "Konyhakés"
 	if weapon_type == "cardboard_sword":
 		return "láb"
 	if weapon_type == "metal_pipe":
@@ -294,6 +326,8 @@ func _weapon_name(weapon_type: String) -> String:
 func _weapon_icon_script(weapon_type: String) -> Script:
 	if weapon_type == "knife":
 		return KNIFE_ICON
+	if weapon_type == "kitchen_knife":
+		return KITCHEN_KNIFE_ICON
 	if weapon_type == "cardboard_sword":
 		return CARDBOARD_SWORD_ICON
 	if weapon_type == "metal_pipe":

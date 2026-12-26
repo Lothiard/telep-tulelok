@@ -7,6 +7,7 @@ const MUSIC_MUFFLED_CUTOFF := 3200.0
 const MUSIC_TRANSITION_DURATION := 0.8
 const BASE_XP_TO_LEVEL := 100
 const WEAPON_KNIFE := "knife"
+const WEAPON_KITCHEN_KNIFE := "kitchen_knife"
 const WEAPON_CARDBOARD_SWORD := "cardboard_sword"
 const WEAPON_METAL_PIPE := "metal_pipe"
 const BANKNOTE_TEXTURES := [
@@ -165,7 +166,7 @@ func _begin_level_up_shop() -> void:
 func _on_shop_offer_selected(weapon_type: String) -> void:
 	if not level_up_pending or _shop_offer_used:
 		return
-	if weapon_type != WEAPON_KNIFE and weapon_type != WEAPON_CARDBOARD_SWORD and weapon_type != WEAPON_METAL_PIPE:
+	if weapon_type != WEAPON_KNIFE and weapon_type != WEAPON_KITCHEN_KNIFE and weapon_type != WEAPON_CARDBOARD_SWORD and weapon_type != WEAPON_METAL_PIPE:
 		push_error("The shop selected an unsupported weapon type: %s" % weapon_type)
 		return
 	_weapon_types_by_id[_next_weapon_id] = weapon_type

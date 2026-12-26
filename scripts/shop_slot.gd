@@ -3,6 +3,7 @@ extends PanelContainer
 signal item_dropped(source_kind: String, source_index: int, target_kind: String, target_index: int, item_id: int)
 
 const KNIFE_ICON = preload("res://scripts/knife_icon.gd")
+const KITCHEN_KNIFE_ICON = preload("res://scripts/kitchen_knife_icon.gd")
 const CARDBOARD_SWORD_ICON = preload("res://scripts/cardboard_sword_icon.gd")
 const METAL_PIPE_ICON = preload("res://scripts/metal_pipe_icon.gd")
 const SHOP_FONT = preload("res://assets/fonts/Xolonium-Regular.ttf")
@@ -80,6 +81,8 @@ func _weapon_name(type: String) -> String:
 	match type:
 		"knife":
 			return "Bicska"
+		"kitchen_knife":
+			return "Konyhakés"
 		"cardboard_sword":
 			return "láb"
 		"metal_pipe":
@@ -91,6 +94,8 @@ func _weapon_icon_script(type: String) -> Script:
 	match type:
 		"knife":
 			return KNIFE_ICON
+		"kitchen_knife":
+			return KITCHEN_KNIFE_ICON
 		"cardboard_sword":
 			return CARDBOARD_SWORD_ICON
 		"metal_pipe":
